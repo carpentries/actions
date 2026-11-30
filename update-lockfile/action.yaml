@@ -28,6 +28,10 @@ inputs:
     description: 'Force renv re-initialisation?'
     default: false
     type: boolean
+  vise-ref:
+    description: 'The GitHub ref for the vise package'
+    default: "main"
+    type: string
 
 outputs:
   n:
@@ -65,6 +69,7 @@ runs:
         run: |
           . /etc/os-release
           echo "UBUNTU_VERSION=$VERSION_ID" >> $GITHUB_ENV
+          echo "UBUNTU_CODENAME=$UBUNTU_CODENAME" >> $GITHUB_ENV
 
       - name: "Setup System Dependencies"
         shell: Rscript {0}
@@ -103,7 +108,11 @@ runs:
               rmts$supported_os_versions <- sov
             }
             req("desc", lib = lib)
-            remotes::install_github("carpentries/vise", lib = lib)
+            remotes::install_github(
+              "carpentries/vise",
+              ref = "${{ inputs.vise-ref }}",
+              lib = lib
+            )
             Sys.setenv("RSPM_ROOT" = "https://packagemanager.posit.co")
             vise::ci_sysreqs(renv::paths$lockfile(), execute = TRUE)
           }
@@ -143,10 +152,21 @@ runs:
             # replace the function in the namespace
             rmts$supported_os_versions <- sov
           }
+
+          repos = c(
+            RSPM = paste0("https://packagemanager.posit.co/all/__linux__/", Sys.getenv("UBUNTU_CODENAME"), "/latest"),
+            getOption("repos")
+          )
+
+          # add RSPM for the current Ubuntu version into the repositories
+          options(
+            repos = repos
+          )
+
           vise:::ci_update(profile = "${{ inputs.profile }}",
             update = "${{ inputs.update }}",
             force_renv_init = "${{ inputs.force-renv-init }}",
-            repos = "${{ inputs.repos }}")
+            repos = repos)
           cat("::endgroup::\n")
 
       - name: "Upload renv folder as artifact (extract as renv/)"

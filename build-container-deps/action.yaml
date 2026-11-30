@@ -164,7 +164,22 @@ runs:
 
         # Load the renv environment and restore
         renv::load(project = lsn_path, profile = "lesson-requirements")
-        renv::restore(project = lsn_path, library = renv_lib, lockfile = renv_lock, prompt = FALSE)
+
+        args <- list(
+          project = lsn_path,
+          library = renv_lib,
+          lockfile = renv_lock,
+          prompt = FALSE
+        )
+
+        # renv >= 1.2.4 added built-in retry support for restore()
+        # Keep the older behavior when an older renv is in use
+        # https://github.com/rstudio/renv/issues/1893
+        if (packageVersion("renv") >= "1.2.4") {
+          args$retry <- retry
+        }
+
+        do.call(renv::restore, args)
       shell: Rscript {0}
 
     - name: Override any Workbench packages
