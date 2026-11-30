@@ -69,6 +69,7 @@ runs:
         run: |
           . /etc/os-release
           echo "UBUNTU_VERSION=$VERSION_ID" >> $GITHUB_ENV
+          echo "UBUNTU_CODENAME=$UBUNTU_CODENAME" >> $GITHUB_ENV
 
       - name: "Setup System Dependencies"
         shell: Rscript {0}
@@ -151,6 +152,10 @@ runs:
             # replace the function in the namespace
             rmts$supported_os_versions <- sov
           }
+
+          # add RSPM for the current Ubuntu version
+          Sys.setenv("RSPM" = paste0("https://packagemanager.posit.co/all/__linux__/", Sys.getenv("UBUNTU_CODENAME"), "/latest"))
+
           vise:::ci_update(profile = "${{ inputs.profile }}",
             update = "${{ inputs.update }}",
             force_renv_init = "${{ inputs.force-renv-init }}",
