@@ -153,13 +153,20 @@ runs:
             rmts$supported_os_versions <- sov
           }
 
-          # add RSPM for the current Ubuntu version
-          Sys.setenv("RSPM" = paste0("https://packagemanager.posit.co/all/__linux__/", Sys.getenv("UBUNTU_CODENAME"), "/latest"))
+          repos = c(
+            RSPM = paste0("https://packagemanager.posit.co/all/__linux__/", Sys.getenv("UBUNTU_CODENAME"), "/latest"),
+            getOption("repos")
+          )
+
+          # add RSPM for the current Ubuntu version into the repositories
+          options(
+            repos = repos
+          )
 
           vise:::ci_update(profile = "${{ inputs.profile }}",
             update = "${{ inputs.update }}",
             force_renv_init = "${{ inputs.force-renv-init }}",
-            repos = "${{ inputs.repos }}")
+            repos = repos)
           cat("::endgroup::\n")
 
       - name: "Upload renv folder as artifact (extract as renv/)"
