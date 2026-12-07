@@ -9,6 +9,10 @@ inputs:
     description: "Workflow file extensions to be cleaned before update. No wildcards as they will be auto-expanded. Defaults to none."
     required: false
     default: ".yaml"
+  force-update:
+    description: "Whether to force update the workflows even if the versions match. Defaults to false."
+    required: false
+    default: "false"
   repo:
     description: "DEPRECATED: CRAN-like repository to get the workflow files (no slash at end)"
     required: false
@@ -38,5 +42,6 @@ runs:
       run: |
         ${{ github.action_path }}/update-workflows.sh \
           ${{ inputs.version }} \
-          ${{ inputs.clean }}
+          ${{ inputs.clean }} \
+          ${{ inputs.force-update }}
       shell: bash
