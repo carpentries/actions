@@ -36,7 +36,8 @@ runs:
       env:
         GITHUB_TOKEN: ${{ inputs.token }}
       run: |
-        ${{ github.action_path }}/update-workflows.sh \
-          ${{ inputs.version }} \
-          ${{ inputs.clean }}
+        "${{ github.action_path }}/update-workflows.sh" \
+          --upstream "${{ inputs.version }}" \
+          --clean "${{ inputs.clean }}" \
+          --force "${{ inputs.force-update }}"
       shell: bash

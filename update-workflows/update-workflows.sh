@@ -4,26 +4,38 @@ set -eo pipefail
 # Download and update sandpaper workflow files from an upstream repository
 #
 # usage:
-#   bash update-workflows.sh [UPSTREAM] [CLEAN]
+#   bash update-workflows.sh [--upstream VERSION] [--clean PATTERN] [--force-update [true|false]]
 #
 # args:
-#   UPSTREAM - a version number or branch name from which to fetch the workflows. By default,
+#   --upstream, -u  - a version number or branch name from which to fetch the workflows. By default,
 #     this is fetched from the latest release tag from https://github.com/carpentries/workbench-workflows
-#   CLEAN files to clean as a pattern. Example: .yaml will clean all the yaml
+#   --clean, -c     - files to clean as a pattern. Example: .yaml will clean all the yaml
 #     files, but will leave the yml files alone.
+#   --force, -f     - force the workflow update even when the versions match.
 #
 # Example 1: Use the main branch workflow versions, removing all existing .yaml files first
 #
-# bash update-workflows.sh main .yaml
+# bash update-workflows.sh --upstream main --clean .yaml
 #
 # Example 2: Use a specific release workflow version, only updating files that differ
 #
-# bash update-workflows.sh 0.18.3
+# bash update-workflows.sh --upstream 0.18.3
 #
 # Example 3: Get the latest release, only updating files that differ
 #
 # bash update-workflows.sh
 
+usage() {
+  cat <<'EOF'
+Usage: update-workflows.sh [--upstream VERSION] [--clean PATTERN] [--force [true|false]]
+
+Options:
+  -u, --upstream VERSION      Version or branch to fetch from the workbench-workflows repo.
+  -c, --clean PATTERN         File pattern to remove before copying workflow files, typically '.yaml'.
+  -f, --force [BOOL]          Force the update even when versions already match, default false.
+  -h, --help                  Show this help text.
+EOF
+}
 
 # Fail if we aren't in a sandpaper repository
 if [[ -r .github/workflows/workflows-version.txt || -r .github/workflows/sandpaper-version.txt ]]; then
@@ -38,8 +50,55 @@ SOURCE=""
 BODY=""
 
 # Set variables needed
-UPSTREAM="${1:-latest}"
-CLEAN="${2:-}"
+UPSTREAM="latest"
+CLEAN=""
+FORCE_UPDATE="false"
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    -u|--upstream)
+      if [[ $# -lt 2 ]]; then
+        echo "::error::Missing value for --upstream"
+        exit 1
+      fi
+      UPSTREAM="$2"
+      shift 2
+      ;;
+    -c|--clean)
+      if [[ $# -lt 2 ]]; then
+        echo "::error::Missing value for --clean"
+        exit 1
+      fi
+      CLEAN="$2"
+      shift 2
+      ;;
+    -f|--force)
+      if [[ $# -ge 2 && "$2" != -* ]]; then
+        FORCE_UPDATE="$2"
+        shift 2
+      else
+        FORCE_UPDATE="true"
+        shift
+      fi
+      ;;
+    *)
+      echo "::error::Unknown argument: $1"
+      usage
+      exit 1
+      ;;
+  esac
+done
+
+FORCE_UPDATE="${FORCE_UPDATE,,}"
+case "${FORCE_UPDATE}" in
+  true|1|yes|y) FORCE_UPDATE="true" ;;
+  false|0|no|n|"") FORCE_UPDATE="false" ;;
+  *) echo "::warning::Unknown force value '${FORCE_UPDATE}', defaulting to false."; FORCE_UPDATE="false" ;;
+esac
 
 # Get the current version of the workflow files if it exists
 CURRENT=""
@@ -53,6 +112,7 @@ fi
 echo "::group::Inputs"
 echo "Requested version: ${UPSTREAM}"
 echo "Clean:             ${CLEAN}"
+echo "Force update:      ${FORCE_UPDATE}"
 echo "::endgroup::"
 
 GHTOKEN_HEADER=""
@@ -113,8 +173,8 @@ echo "Current version:   ${CURRENT}"
 echo "Requested version: ${UPSTREAM}"
 echo "::endgroup::"
 
-# Copy the contents if the versions do not match
-if [[ ${CURRENT} != ${UPSTREAM} ]]; then
+# Copy the contents if the versions do not match or the caller explicitly forces an update.
+if [[ ${CURRENT} != ${UPSTREAM} || ${FORCE_UPDATE} == "true" ]]; then
   if [[ ${CLEAN} ]]; then
     echo "::group::Cleaning all ${CLEAN} workflow files"
     if [[ $(grep '^\.' <<< ${CLEAN}) ]]; then
