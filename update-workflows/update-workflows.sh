@@ -11,7 +11,7 @@ set -eo pipefail
 #     this is fetched from the latest release tag from https://github.com/carpentries/workbench-workflows
 #   --clean, -c     - files to clean as a pattern. Example: .yaml will clean all the yaml
 #     files, but will leave the yml files alone.
-#   --force-update, -f - force the workflow update even when the versions match.
+#   --force, -f     - force the workflow update even when the versions match.
 #
 # Example 1: Use the main branch workflow versions, removing all existing .yaml files first
 #
@@ -27,7 +27,7 @@ set -eo pipefail
 
 usage() {
   cat <<'EOF'
-Usage: update-workflows.sh [--upstream VERSION] [--clean PATTERN] [--force-update [true|false]]
+Usage: update-workflows.sh [--upstream VERSION] [--clean PATTERN] [--force [true|false]]
 
 Options:
   -u, --upstream VERSION      Version or branch to fetch from the workbench-workflows repo.
